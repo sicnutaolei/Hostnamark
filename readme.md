@@ -1,6 +1,19 @@
-# 计算机名称水印工具
+---
+AIGC:
+    Label: "1"
+    ContentProducer: 001191440300708461136T1XGW3
+    ProduceID: 7dd2aa8fb5f523cb186da50a9e887856_3879af4698c711f1a98a525400f8a581
+    ReservedCode1: F1rvyFjm+UvveFfM1NQhyIoW7tNMucIeTgAJiRK9BcY/c7+YdDBGyZoKVjjl4oYL4XTRy2UPcAVBRbz6vfgY9JYIcSU8T8nU+OcXFsPO2pgWxPRPg9q5VVt33QajW3AN3PxhxPMxZX+IkQ11Zf7pAmKhvoeMLBph6sMJ+jcQxgo08SO6sZlc9yvjuqA=
+    ContentPropagator: 001191440300708461136T1XGW3
+    PropagateID: 7dd2aa8fb5f523cb186da50a9e887856_3879af4698c711f1a98a525400f8a581
+    ReservedCode2: F1rvyFjm+UvveFfM1NQhyIoW7tNMucIeTgAJiRK9BcY/c7+YdDBGyZoKVjjl4oYL4XTRy2UPcAVBRbz6vfgY9JYIcSU8T8nU+OcXFsPO2pgWxPRPg9q5VVt33QajW3AN3PxhxPMxZX+IkQ11Zf7pAmKhvoeMLBph6sMJ+jcQxgo08SO6sZlc9yvjuqA=
+---
+
+# 计算机名称水印工具（Go 版）
 
 在桌面右下角显示半透明水印，内容为本计算机名称，效果类似 Windows 未激活水印。支持开机自启动，无需手动干预。
+
+本版本使用 **Go 语言 + Win32 API + GDI** 实现，编译为独立 exe，**运行时不依赖 Python 环境**，部署更简单。
 
 ---
 
@@ -10,8 +23,10 @@
 - 水印始终置顶，悬浮在所有窗口之上
 - 半透明效果（默认不透明度 45%），不影响正常操作
 - 鼠标点击穿透，不会阻挡下层窗口的交互
+- 不抢焦点、不显示在任务栏
 - 支持开机自启动，登录后自动运行
 - 无命令行窗口，后台静默运行
+- 单文件 exe，无需安装 Python 或任何第三方依赖
 
 ---
 
@@ -20,60 +35,74 @@
 | 项目 | 要求 |
 |------|------|
 | 操作系统 | Windows 7 / 8 / 10 / 11 |
-| Python 版本 | Python 3.6 及以上 |
-| 依赖库 | 无需额外安装（仅使用 Python 内置标准库：`tkinter`、`socket`、`ctypes`） |
+| 运行环境 | 无需任何环境，直接运行 exe |
+| 编译环境（仅编译时需要） | Go 1.20 及以上（下载地址：https://go.dev/dl/） |
+| 依赖库 | 无（仅使用 Go 标准库 + Win32 API） |
 
-> **注意**：安装 Python 时请勾选 "Add Python to PATH"，并确保 `tkinter` 组件已安装（官方安装包默认包含）。
+> **说明**：编译好的 `watermark.exe` 可在任意 Windows 电脑上直接运行，目标电脑无需安装 Go。
 
 ---
 
 ## 3. 文件结构
 
 ```
-WatermarkTool/              # 安装后的程序目录（位于用户目录下）
-├── watermark.py            # 水印主程序
-├── launcher.vbs            # VBS 静默启动脚本（安装时自动生成）
-└── run_watermark.bat       # 手动启动批处理（可选，用于调试）
+源文件（用于迁移和编译）：
+├── main.go            # 水印主程序（Win32 API + GDI 绘制）
+├── install.go         # 安装 / 卸载逻辑
+├── build.bat          # 一键编译脚本（生成 watermark.exe）
+├── go.mod             # Go 模块定义
+└── readme.md          # 本文档
 
-源文件（用于迁移）：
-├── watermark.py            # 水印主程序
-├── install.py              # 一键安装脚本
-└── run_watermark.bat       # 手动启动批处理
+编译产物：
+└── watermark.exe      # 编译生成的独立可执行文件
+
+安装后的目录（位于用户目录下）：
+C:\Users\<用户名>\WatermarkTool\
+└── watermark.exe      # 水印程序本体
 ```
 
 ---
 
 ## 4. 安装和使用
 
-### 4.1 在新电脑上安装
+### 4.1 编译（可选，已有 exe 可跳过）
 
-1. 将 `watermark.py`、`install.py`、`run_watermark.bat` 三个文件复制到新电脑的同一目录下。
+在装有 Go 环境的电脑上，双击 `build.bat`，或执行：
 
-2. 以管理员身份打开命令提示符或 PowerShell，进入文件所在目录，执行：
+```cmd
+go build -ldflags "-H windowsgui -s -w" -o watermark.exe .
+```
+
+编译成功后生成 `watermark.exe`。
+
+### 4.2 在新电脑上安装
+
+1. 将 `watermark.exe` 复制到新电脑任意目录。
+
+2. 打开命令提示符或 PowerShell，进入 exe 所在目录，执行：
 
    ```cmd
-   python install.py
+   watermark.exe -install
    ```
 
 3. 安装脚本会自动完成以下操作：
-   - 将 `watermark.py` 复制到 `C:\Users\<用户名>\WatermarkTool\` 目录
-   - 创建 VBS 静默启动脚本
+   - 将 `watermark.exe` 复制到 `C:\Users\<用户名>\WatermarkTool\` 目录
    - 在启动文件夹中创建快捷方式，实现开机自启动
    - 立即启动水印程序
 
 4. 安装完成后，桌面右下角即可看到水印效果。
 
-### 4.2 手动启动（调试用）
+### 4.3 手动运行（调试用）
 
-如果不需要开机自启动，只想临时运行，可以双击 `run_watermark.bat`，或执行：
+双击 `watermark.exe`，或在命令行执行：
 
 ```cmd
-python watermark.py
+watermark.exe
 ```
 
-### 4.3 停止水印
+### 4.4 停止水印
 
-打开任务管理器，找到 `pythonw.exe` 进程（或 `python.exe`），结束该进程即可。
+打开任务管理器，找到 `watermark.exe` 进程，结束该进程即可。
 
 ---
 
@@ -81,17 +110,17 @@ python watermark.py
 
 ### 5.1 自动卸载（推荐）
 
-以管理员身份打开命令提示符，执行以下命令：
+在命令行执行：
 
 ```cmd
-taskkill /f /im pythonw.exe
-rmdir /s /q "%USERPROFILE%\WatermarkTool"
-del "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\WatermarkTool.lnk"
+watermark.exe -uninstall
 ```
+
+脚本会自动结束水印进程、删除启动快捷方式、删除安装目录。
 
 ### 5.2 手动卸载
 
-1. 打开任务管理器，结束 `pythonw.exe` 进程。
+1. 打开任务管理器，结束 `watermark.exe` 进程。
 2. 删除目录 `C:\Users\<用户名>\WatermarkTool\`。
 3. 删除文件 `C:\Users\<用户名>\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\WatermarkTool.lnk`。
 
@@ -99,105 +128,133 @@ del "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\WatermarkTool.lnk"
 
 ## 6. 自定义配置
 
-编辑 `watermark.py` 文件中的以下参数即可自定义水印效果：
+Go 版本的自定义参数定义在 `main.go` 顶部的常量区，修改后需重新编译。
 
 ### 6.1 水印位置
 
-修改 `create_watermark()` 函数中的定位代码（第 47-48 行）：
+修改 `main.go` 中的边距常量（第 40-43 行附近）：
 
-```python
-x = screen_width - win_width - 40    # 距右边缘 40 像素
-y = screen_height - win_height - 80  # 距下边缘 80 像素
+```go
+offsetX = 40   // 距右边缘 40 像素
+offsetY = 80   // 距下边缘 80 像素
 ```
 
-| 位置 | x 值 | y 值 |
-|------|------|------|
-| 右下角（默认） | `screen_width - win_width - 40` | `screen_height - win_height - 80` |
-| 左下角 | `40` | `screen_height - win_height - 80` |
-| 右上角 | `screen_width - win_width - 40` | `40` |
-| 左上角 | `40` | `40` |
-| 居中 | `(screen_width - win_width) // 2` | `(screen_height - win_height) // 2` |
+| 位置 | offsetX | offsetY |
+|------|---------|---------|
+| 右下角（默认） | `40` | `80` |
+| 左下角 | `-40`（需配合代码调整） | `80` |
+| 右上角 | `40` | `-80`（需配合代码调整） |
+| 居中 | 需修改定位代码 | 需修改定位代码 |
+
+> 如需其他位置，修改 `runWatermark()` 中的定位代码：
+> ```go
+> x := int(screenW) - winW - offsetX
+> y := int(screenH) - winH - offsetY
+> ```
 
 ### 6.2 透明度
 
-修改第 20 行的 `-alpha` 参数值（范围 0.0 ~ 1.0）：
+修改 `main.go` 中 `SetLayeredWindowAttributes` 调用的 alpha 值（约 115 行）：
 
-```python
-root.attributes('-alpha', 0.45)   # 0.0 完全透明，1.0 完全不透明
+```go
+// 半透明（约 45%），alpha 范围 0~255，255 为完全不透明
+procSetLayeredWindowAttrs.Call(hwnd, 0, uintptr(115), uintptr(LWA_ALPHA))
 ```
+
+| 效果 | alpha 值 |
+|------|----------|
+| 45%（默认） | `115` |
+| 30% | `77` |
+| 60% | `153` |
+| 不透明 | `255` |
 
 ### 6.3 文字颜色
 
-修改第 28 行的 `fg` 参数：
+修改 `main.go` 中 `paint()` 函数的 `SetTextColor` 调用：
 
-```python
-fg='white'   # 可选: 'black', 'red', '#FF0000' 等
+```go
+procSetTextColor.Call(hdc, uintptr(0x00FFFFFF)) // COLORREF 格式 0x00BBGGRR
 ```
+
+| 颜色 | 值 |
+|------|-----|
+| 白色（默认） | `0x00FFFFFF` |
+| 红色 | `0x000000FF` |
+| 黄色 | `0x0000FFFF` |
+| 绿色 | `0x0000FF00` |
 
 ### 6.4 背景颜色
 
-修改第 29 行的 `bg` 参数：
+修改 `main.go` 中 `paint()` 函数的 `CreateSolidBrush` 调用：
 
-```python
-bg='black'   # 可选: 'white', 'gray', '#000000' 等
+```go
+brush, _, _ := procCreateSolidBrush.Call(uintptr(0x000000)) // COLORREF 黑色
 ```
 
 ### 6.5 字体和大小
 
-修改第 27 行的 `font` 参数：
+修改 `main.go` 中 `createFont()` 函数：
 
-```python
-font=('Microsoft YaHei', 16, 'bold')
-#      字体名称          字号  样式（bold/italic/normal）
+```go
+height := int32(-16)   // 字号（负值表示字符高度，16 号）
+uintptr(FW_BOLD),      // 字重：FW_BOLD=700 粗体，FW_NORMAL=400 常规
+fontName, _ := syscall.UTF16PtrFromString("Microsoft YaHei") // 字体名称
 ```
 
 ### 6.6 水印文字内容
 
-如需显示自定义文字而非计算机名称，修改第 13 行：
+如需显示自定义文字而非计算机名称，修改 `main.go` 中 `runWatermark()` 函数：
 
-```python
-watermark_text = "自定义水印内容"
+```go
+text := getComputerName()   // 改为: text := "自定义水印内容"
 ```
 
-修改后重新运行 `python install.py` 或手动重启水印进程即可生效。
+修改后重新运行 `build.bat` 编译，再执行 `watermark.exe -install` 重新安装即可生效。
 
 ---
 
 ## 7. 常见问题
 
-### Q1：安装后水印没有显示？
+### Q1：运行 exe 后水印没有显示？
 
-- 确认 Python 已正确安装且 `tkinter` 可用：在命令行执行 `python -c "import tkinter"`，如无报错则正常。
-- 检查任务管理器中是否有 `pythonw.exe` 进程在运行。
-- 尝试手动执行 `python watermark.py` 查看是否有错误提示。
+- 确认任务管理器中是否有 `watermark.exe` 进程在运行。
+- 在命令行直接运行 `watermark.exe` 查看是否有错误提示。
+- 检查系统是否禁用了分层窗口（极少数精简系统可能如此）。
 
 ### Q2：水印挡住了任务栏？
 
-水印默认位于右下角，距屏幕边缘有一定间距。如果遮挡了任务栏，可以增大 `y` 值的偏移量（如将 `-80` 改为 `-120`）。
+水印默认位于右下角，距屏幕边缘有一定间距。如果遮挡了任务栏，增大 `offsetY` 的值（如将 `80` 改为 `120`）后重新编译。
 
 ### Q3：如何让水印在多显示器上显示？
 
-当前版本仅在主显示器右下角显示。如需在多显示器上显示，需要修改代码创建多个 Tkinter 窗口并分别定位到各显示器的对应位置。
+当前版本仅在主显示器右下角显示。如需多显示器支持，需要修改 `runWatermark()` 使用 `EnumDisplayMonitors` 枚举各显示器并分别创建窗口。
 
 ### Q4：水印文字显示乱码？
 
-确保系统安装了 `Microsoft YaHei`（微软雅黑）字体。如未安装，可将 `font` 参数中的字体名改为系统已有字体，如 `SimHei`（黑体）或 `Arial`。
+确保系统安装了 `Microsoft YaHei`（微软雅黑）字体。如未安装，将 `createFont()` 中的字体名改为系统已有字体，如 `SimHei`（黑体）或 `Arial`。
 
 ### Q5：杀毒软件报毒？
 
-`install.py` 会创建启动文件夹快捷方式，部分杀毒软件可能误报。这是正常行为，可以放心允许。所有代码均为开源 Python 脚本，可自行审查。
+`-install` 会创建启动文件夹快捷方式，部分杀毒软件可能误报。这是正常行为，可以放心允许。所有代码均为开源 Go 源码，可自行审查。
 
 ### Q6：如何临时隐藏水印？
 
-在任务管理器中结束 `pythonw.exe` 进程即可。下次重启电脑或手动运行 `run_watermark.bat` 可恢复。
+在任务管理器中结束 `watermark.exe` 进程即可。下次重启电脑或手动运行 exe 可恢复。
+
+### Q7：exe 文件较大（约 2MB）？
+
+这是正常现象，Go 编译的 exe 包含运行时。如需减小体积，可在编译时使用 `-ldflags "-H windowsgui -s -w"`（build.bat 已默认启用），或使用 UPX 压缩。
 
 ---
 
 ## 8. 注意事项
 
-1. **Python 环境**：迁移到新电脑前，请确保目标电脑已安装 Python 3.6+，且安装时勾选了 "Add Python to PATH"。
-2. **管理员权限**：安装脚本无需管理员权限，但卸载时如需强制结束进程，建议以管理员身份运行命令提示符。
-3. **启动文件夹路径**：不同 Windows 版本的启动文件夹路径可能略有差异，安装脚本已自动适配。
-4. **性能影响**：水印程序资源占用极低（通常 < 10MB 内存），不会影响系统性能。
-5. **远程桌面**：通过远程桌面连接时，水印可能不会显示在远程会话中（取决于远程桌面设置）。
-6. **多用户环境**：每个用户需要单独安装，安装路径和启动项均为用户级别，互不影响。
+1. **运行环境**：编译好的 exe 可在任意 Windows 电脑直接运行，无需安装 Go 或 Python。
+2. **编译环境**：仅当需要修改源码或重新编译时，才需要安装 Go 1.20+，并确保 `go` 命令已加入 PATH。
+3. **管理员权限**：安装和卸载均无需管理员权限。
+4. **启动文件夹路径**：不同 Windows 版本的启动文件夹路径可能略有差异，安装脚本已自动适配。
+5. **性能影响**：水印程序资源占用极低（内存 < 10MB），不会影响系统性能。
+6. **远程桌面**：通过远程桌面连接时，水印可能不会显示在远程会话中（取决于远程桌面设置）。
+7. **多用户环境**：每个用户需要单独安装，安装路径和启动项均为用户级别，互不影响。
+8. **源码修改**：修改 `main.go` 中的配置后必须重新编译，exe 才能生效。
+*（内容由AI生成，仅供参考）*
